@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fala Certo! - Estilo Duolingo Neon AMOLED</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000;
+            color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .neon-yellow { color: #eaff00; }
+        .bg-neon-yellow { background-color: #eaff00; }
+        .border-neon-yellow { border-color: #eaff00; }
+        .shadow-neon { box-shadow: 0 0 18px rgba(234, 255, 0, 0.25); }
+        .shadow-green { box-shadow: 0 0 18px rgba(34, 197, 94, 0.35); }
+        .shadow-red { box-shadow: 0 0 18px rgba(239, 68, 68, 0.35); }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 selection:bg-yellow-400 selection:text-black">
+
+    <!-- TELA INICIAL -->
+    <div id="start-screen" class="w-full max-w-md flex flex-col items-center text-center gap-6 py-8">
+        <div id="start-mascot" class="animate-float"></div>
+        <div>
+            <h1 class="text-5xl font-black tracking-tight neon-yellow drop-shadow-sm">Fala Certo!</h1>
+            <p class="text-gray-400 mt-2 text-sm">Treino rápido com 200 pegadinhas do português</p>
+        </div>
+        <div class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-4 grid grid-cols-3 gap-2 text-center">
+            <div>
+                <div class="text-2xl font-black text-white" id="stat-total">0</div>
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">Respondidas</div>
+            </div>
+            <div>
+                <div class="text-2xl font-black text-green-400" id="stat-correct">0</div>
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">Acertos</div>
+            </div>
+            <div>
+                <div class="text-2xl font-black neon-yellow" id="stat-streak">0</div>
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">Sequência</div>
+            </div>
+        </div>
+        <button id="btn-start-app" class="w-full bg-neon-yellow text-black font-black text-xl py-4 rounded-2xl shadow-neon active:scale-95 transition-transform">
+            Iniciar
+        </button>
+    </div>
+
+    <!-- TELA DO QUIZ -->
+    <div id="quiz-screen" class="hidden w-full max-w-md flex-col min-h-[85vh] justify-between py-2">
+        <!-- Topo -->
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <button id="btn-exit" class="text-gray-400 hover:text-white text-sm font-semibold px-3 py-1.5 rounded-xl border border-zinc-800 bg-zinc-950 active:scale-95 transition">
+                Sair
+            </button>
+            <div class="flex items-center gap-2 bg-zinc-950 border border-zinc-800 px-3 py-1.5 rounded-xl">
+                <span class="text-xs text-gray-400">⏱️</span>
+                <span id="timer-display" class="font-mono font-bold text-sm neon-yellow">05:00</span>
+            </div>
+            <button id="btn-toggle-timer" class="text-xs font-bold text-gray-300 px-2.5 py-1.5 rounded-xl border border-zinc-800 bg-zinc-950">
+                Pausar
+            </button>
+        </div>
+
+        <!-- Barra de progresso -->
+        <div class="w-full bg-zinc-900 h-2.5 rounded-full overflow-hidden mb-5">
+            <div id="progress-bar" class="bg-neon-yellow h-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Card da Questão -->
+        <div class="flex-1 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-3">
+                <span id="question-category" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 neon-yellow">
+                    ⚡ Verbos
+                </span>
+                <span id="question-counter" class="text-xs text-gray-500 font-semibold">1 / 200</span>
+            </div>
+
+            <div class="flex items-center gap-4 mb-6">
+                <div id="quiz-mascot" class="shrink-0"></div>
+                <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 flex-1">
+                    <p id="question-sentence" class="text-lg font-semibold leading-snug text-white"></p>
+                </div>
+            </div>
+
+            <div id="options-container" class="flex flex-col gap-3"></div>
+
+            <!-- Área de Feedback -->
+            <div id="feedback-box" class="hidden mt-5 rounded-2xl p-4 border">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <div id="feedback-title" class="font-black text-lg"></div>
+                    <!-- Botão de Reportar (Bandeira) -->
+                    <button id="btn-report" class="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 text-gray-300 hover:text-white hover:border-yellow-400 active:scale-95 transition" title="Acha que o app errou? Veja a explicação">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-yellow-400" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M5 21a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h9.382a1 1 0 0 1 .894.553L16 5h4a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-5.382a1 1 0 0 1-.894-.553L13 14H6v6a1 1 0 0 1-1 1Z"/>
+                        </svg>
+                        <span>Reportar</span>
+                    </button>
+                </div>
+                <p id="feedback-tip" class="text-sm text-gray-200 leading-relaxed"></p>
+            </div>
+        </div>
+
+        <!-- Botão Próxima -->
+        <div class="mt-6">
+            <button id="btn-next" class="hidden w-full bg-neon-yellow text-black font-black text-lg py-4 rounded-2xl shadow-neon active:scale-95 transition-transform">
+                Próxima
+            </button>
+        </div>
+    </div>
+
+    <!-- TELA DE FIM DE TEMPO -->
+    <div id="timeout-screen" class="hidden w-full max-w-md flex-col items-center text-center gap-6 py-8">
+        <div id="timeout-mascot"></div>
+        <h2 class="text-4xl font-black neon-yellow">Tempo esgotado!</h2>
+        <p class="text-gray-400 text-sm">Você mandou muito bem neste treino de 5 minutos.</p>
+        <div class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-4 grid grid-cols-2 gap-4">
+            <div>
+                <div class="text-3xl font-black text-green-400" id="session-correct">0</div>
+                <div class="text-xs text-gray-500">Acertos na sessão</div>
+            </div>
+            <div>
+                <div class="text-3xl font-black text-red-400" id="session-wrong">0</div>
+                <div class="text-xs text-gray-500">Erros na sessão</div>
+            </div>
+        </div>
+        <button id="btn-continue-training" class="w-full bg-neon-yellow text-black font-black text-lg py-4 rounded-2xl shadow-neon active:scale-95 transition">
+            Continuar treinando (+5 min)
+        </button>
+        <button id="btn-timeout-exit" class="w-full bg-zinc-900 text-white font-bold text-base py-3.5 rounded-2xl border border-zinc-800 active:scale-95 transition">
+            Voltar ao início
+        </button>
+    </div>
+
+    <!-- MODAL DE REPORTAR / EXPLICAÇÃO RESUMIDA -->
+    <div id="report-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-zinc-950 border border-yellow-400/50 rounded-3xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🚩</span>
+                    <h3 class="text-lg font-black neon-yellow">Por que está certo?</h3>
+                </div>
+                <button id="btn-close-report" class="text-gray-400 hover:text-white text-xl font-bold px-2">&times;</button>
+            </div>
+            <p class="text-xs text-gray-400 mb-3">Resumo rápido pela norma culta da língua portuguesa:</p>
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 mb-4 space-y-2">
+                <div class="text-xs text-green-400 font-bold uppercase">Forma correta</div>
+                <div id="report-right" class="text-base font-extrabold text-white"></div>
+                <div class="text-xs text-red-400 font-bold uppercase pt-2">Forma comum / evitada</div>
+                <div id="report-wrong" class="text-sm text-gray-300 line-through"></div>
+                <div class="text-xs text-yellow-400 font-bold uppercase pt-2">Explicação resumida</div>
+                <div id="report-explanation" class="text-sm text-gray-200 leading-relaxed"></div>
+            </div>
+            <button id="btn-ok-report" class="w-full bg-neon-yellow text-black font-black py-3 rounded-xl active:scale-95 transition">
+                Entendi!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const allWords = [
+            // VERBOS (50)
+            { cat: 'Verbos', sentence: 'Quando eu ___ o resultado, te ligo na hora.', wrong: 'ver', right: 'vir', tip: 'No futuro do subjuntivo, o verbo VER (olhar) vira VIR. "Vier" é do verbo vir (chegar).' },
+            { cat: 'Verbos', sentence: 'Se ele ___ a reunião amanhã, avise.', wrong: 'ver', right: 'vir', tip: 'Com "se" ou "quando", o verbo VER (enxergar) fica "vir".' },
+            { cat: 'Verbos', sentence: 'Quando você ___ aqui em casa, traz o bolo.', wrong: 'vir', right: 'vier', tip: 'O verbo VIR (chegar) no futuro do subjuntivo é "vier".' },
+            { cat: 'Verbos', sentence: 'Ele ___ a prova ontem com muita calma.', wrong: 'fez', right: 'fez', tip: 'Correto! Mas lembre: para evitar erro, "fiz" é para eu e "fez" é para ele.' },
+            { cat: 'Verbos', sentence: 'Eu ___ todos os documentos solicitados.', wrong: 'requeri', right: 'requeri', tip: 'O verbo requerer segue "eu requeri" e "ele requereu".' },
+            { cat: 'Verbos', sentence: 'Ele ___ o auxílio no sistema ontem.', wrong: 'requeu', right: 'requereu', tip: 'Requerer não se conjuga como querer! O certo é "ele requereu".' },
+            { cat: 'Verbos', sentence: 'Eles ___ a sala antes da aula começar.', wrong: 'manteve', right: 'mantiveram', tip: 'Plural de manter no passado é "mantiveram" (eles).' },
+            { cat: 'Verbos', sentence: 'Ela ___ a calma durante toda a conversa.', wrong: 'manteu', right: 'manteve', tip: 'Manter deriva de ter: se ele "teve", então ele "manteve".' },
+            { cat: 'Verbos', sentence: 'Eu ___ no assunto sem querer.', wrong: 'intervi', right: 'intervim', tip: 'Intervir deriva de vir: se eu "vim", eu "intervim".' },
+            { cat: 'Verbos', sentence: 'O juiz ___ na discussão rapidamente.', wrong: 'interviu', right: 'interveio', tip: 'Intervir deriva de vir: se ele "veio", o juiz "interveio".' },
+            { cat: 'Verbos', sentence: '___ muitos problemas naquela viagem.', wrong: 'Houveram', right: 'Houve', tip: 'No sentido de existir/ocorrer, "haver" é impessoal e fica sempre no singular.' },
+            { cat: 'Verbos', sentence: '___ dois anos que não o vejo.', wrong: 'Fazem', right: 'Faz', tip: 'Verbo "fazer" indicando tempo decorrido fica sempre no singular.' },
+            { cat: 'Verbos', sentence: 'Espero que eles ___ a verdade logo.', wrong: 'seje', right: 'sejam', tip: '"Seje" não existe! O certo é "seja" (singular) ou "sejam" (plural).' },
+            { cat: 'Verbos', sentence: 'Tomara que tudo ___ certo no evento.', wrong: 'seje', right: 'seja', tip: 'O presente do subjuntivo de ser é "seja", nunca "seje".' },
+            { cat: 'Verbos', sentence: 'Talvez ele ___ ocupado agora.', wrong: 'esteje', right: 'esteja', tip: '"Esteje" não existe. O correto é "esteja".' },
+            { cat: 'Verbos', sentence: 'Se eu ___ tempo, passo lá depois.', wrong: 'ter', right: 'tiver', tip: 'No futuro do subjuntivo, o verbo ter fica "quando/se eu tiver".' },
+            { cat: 'Verbos', sentence: 'Quando nós ___ em São Paulo, visitamos o museu.', wrong: 'for', right: 'formos', tip: 'Concordando com "nós": quando nós formos.' },
+            { cat: 'Verbos', sentence: 'Ele ___ os sapatos na entrada da casa.', wrong: 'pôs', right: 'pôs', tip: 'Verbo pôr no passado tem acento circunflexo: pôs.' },
+            { cat: 'Verbos', sentence: 'Eu ___ que a festa vai ser ótima.', wrong: 'creio', right: 'creio', tip: 'Verbo crer no presente: eu creio, eles creem (sem acento).' },
+            { cat: 'Verbos', sentence: 'Eles ___ em boas notícias.', wrong: 'crêem', right: 'creem', tip: 'Pela nova ortografia, "creem", "leem" e "veem" não têm mais acento.' },
+            { cat: 'Verbos', sentence: 'Eles ___ o livro todo em um dia.', wrong: 'lêem', right: 'leem', tip: 'Sem acento circunflexo: o correto é "leem".' },
+            { cat: 'Verbos', sentence: 'Eles ___ sempre o pôr do sol aqui.', wrong: 'vêem', right: 'veem', tip: 'Sem acento na nova ortografia: "veem".' },
+            { cat: 'Verbos', sentence: 'Você precisa ___ o documento hoje.', wrong: 'reaver', right: 'reaver', tip: 'Reaver significa recuperar e segue o verbo haver.' },
+            { cat: 'Verbos', sentence: 'Ele ___ os bens perdidos na justiça.', wrong: 'reaveu', right: 'reouve', tip: 'Reaver segue o verbo haver: se ele "houve", ele "reouve".' },
+            { cat: 'Verbos', sentence: 'Nós ___ o texto antes de imprimir.', wrong: 'revisemos', right: 'revisamos', tip: 'No pretérito perfeito, o certo é "revisamos".' },
+            { cat: 'Verbos', sentence: 'Eles ___ o contrato sem ler.', wrong: 'desfez', right: 'desfizeram', tip: 'Sujeito plural "eles" pede "desfizeram".' },
+            { cat: 'Verbos', sentence: 'Se eu ___ a resposta, te dizia.', wrong: 'soubesse', right: 'soubesse', tip: 'Imperfeito do subjuntivo de saber: se eu soubesse.' },
+            { cat: 'Verbos', sentence: 'Quando ele ___ o erro, vai corrigir.', wrong: 'perceber', right: 'perceber', tip: 'Futuro do subjuntivo de perceber é "perceber".' },
+            { cat: 'Verbos', sentence: 'Ele ___ a porta e saiu cedo.', wrong: 'fechou', right: 'fechou', tip: 'Forma correta do verbo fechar no passado.' },
+            { cat: 'Verbos', sentence: 'Eu não ___ ir à festa ontem.', wrong: 'pudi', right: 'pude', tip: 'O pretérito perfeito de poder (1ª pessoa) é "pude" (com E).' },
+            { cat: 'Verbos', sentence: 'O documento foi ___ ontem.', wrong: 'entregado', right: 'entregue', tip: 'Com ser/estar, usa-se o particípio curto: "foi entregue".' },
+            { cat: 'Verbos', sentence: 'A conta já foi ___ pelo banco.', wrong: 'pagada', right: 'paga', tip: 'Com o verbo ser, o correto é "foi paga".' },
+            { cat: 'Verbos', sentence: 'O ladrão foi ___ pela polícia.', wrong: 'prendido', right: 'preso', tip: 'Com ser/estar, usa-se "preso".' },
+            { cat: 'Verbos', sentence: 'Ela tinha ___ o livro na mesa.', wrong: 'ponhado', right: 'posto', tip: '"Ponhado" não existe! O particípio de pôr é "posto".' },
+            { cat: 'Verbos', sentence: 'Ele ___ muito durante a viagem.', wrong: 'tras', right: 'trouxe', tip: 'Passado do verbo trazer é "trouxe" (com X).' },
+            { cat: 'Verbos', sentence: 'Sempre que ___ dúvida, pergunte.', wrong: 'haver', right: 'houver', tip: 'Futuro do subjuntivo de haver é "houver".' },
+            { cat: 'Verbos', sentence: 'Não ___ medo de errar.', wrong: 'tenha', right: 'tenha', tip: 'Imperativo negativo de ter (você): não tenha.' },
+            { cat: 'Verbos', sentence: '___ mais atenção ao ler.', wrong: 'Teja', right: 'Esteja', tip: 'Não existe "teja"! Use "tenha" ou "esteja".' },
+            { cat: 'Verbos', sentence: 'Eles ___ a proposta de aumento.', wrong: 'recusou', right: 'recusaram', tip: 'Concordando com "eles": recusaram.' },
+            { cat: 'Verbos', sentence: '___ muitos carros na avenida hoje.', wrong: 'Tinha', right: 'Havia', tip: 'No sentido de existir, na norma culta prefere-se "havia".' },
+            { cat: 'Verbos', sentence: 'Eu ___ de acordo com a decisão.', wrong: 'concordo', right: 'estou', tip: 'Use "estou de acordo" ou "concordo com".' },
+            { cat: 'Verbos', sentence: 'Quando eu ___ adulto, quero viajar.', wrong: 'ser', right: 'for', tip: 'Futuro do subjuntivo de ser: "quando eu for".' },
+            { cat: 'Verbos', sentence: 'Se eles ___ cedo, vamos ao cinema.', wrong: 'chegar', right: 'chegarem', tip: 'Futuro do subjuntivo no plural: "se eles chegarem".' },
+            { cat: 'Verbos', sentence: 'Ela ___ a música no rádio.', wrong: 'escutou', right: 'ouviu', tip: 'Ouvir é captar o som; escutar é prestar atenção.' },
+            { cat: 'Verbos', sentence: 'Eles ___ os móveis de lugar.', wrong: 'trouxeram', right: 'trazem', tip: 'Presente: trazem. Passado: trouxeram.' },
+            { cat: 'Verbos', sentence: 'Eu ___ que vai chover hoje.', wrong: 'acho', right: 'penso', tip: 'Na escrita formal, "penso" ou "acredito" soam melhor que "acho".' },
+            { cat: 'Verbos', sentence: 'O avião ___ às 10 horas.', wrong: 'decola', right: 'decolará', tip: 'Para ação futura certa, usa-se "decolará".' },
+            { cat: 'Verbos', sentence: 'Nós ___ o problema rapidamente.', wrong: 'resolvemo', right: 'resolvemos', tip: 'Nunca corte o "S" final na escrita: resolvemos.' },
+            { cat: 'Verbos', sentence: 'Eles ___ de estudar cedo.', wrong: 'gostam', right: 'gostam', tip: 'Verbo gostar no plural com eles.' },
+            { cat: 'Verbos', sentence: 'Eu ___ o texto ontem à noite.', wrong: 'escrevi', right: 'escrevi', tip: 'Pretérito perfeito de escrever.' },
+
+            // REGÊNCIA (50)
+            { cat: 'Regência', sentence: 'Eu ___ a filme novo ontem.', wrong: 'assisti o', right: 'assisti ao', tip: 'No sentido de ver/presenciar, "assistir" pede a preposição A: assistir ao filme.' },
+            { cat: 'Regência', sentence: 'Eles ___ no mesmo bairro.', wrong: 'moram ao', right: 'moram no', tip: 'Quem mora, mora EM algum lugar.' },
+            { cat: 'Regência', sentence: 'Eu prefiro café ___ chá.', wrong: 'do que', right: 'a', tip: 'Quem prefere, prefere uma coisa A outra (sem "do que").' },
+            { cat: 'Regência', sentence: 'Ela obedece ___ pais.', wrong: 'os', right: 'aos', tip: 'Obedecer exige a preposição A: obedece aos pais.' },
+            { cat: 'Regência', sentence: 'O resultado implicou ___ mudanças.', wrong: 'em', right: 'mudanças', tip: 'No sentido de acarretar, "implicar" é direto (não pede "em").' },
+            { cat: 'Regência', sentence: 'Nós chegamos ___ casa tarde.', wrong: 'em', right: 'a', tip: 'Quem chega, chega A algum lugar: chegamos a casa.' },
+            { cat: 'Regência', sentence: 'Vou ___ banheiro rapidinho.', wrong: 'no', right: 'ao', tip: 'Verbo ir pede a preposição A para indicar destino: vou ao banheiro.' },
+            { cat: 'Regência', sentence: 'Ela namora ___ o João.', wrong: 'com', right: 'o João', tip: 'Na norma culta, "namorar" é transitivo direto (sem "com").' },
+            { cat: 'Regência', sentence: 'Eu simpatizei ___ ele logo de cara.', wrong: 'com', right: 'com', tip: 'Simpatizar exige "com".' },
+            { cat: 'Regência', sentence: 'Ele visa ___ um cargo melhor.', wrong: 'a', right: 'a', tip: 'No sentido de almejar, visar exige preposição A.' },
+            { cat: 'Regência', sentence: 'Agradeço ___ ajuda de todos.', wrong: 'a', right: 'pela', tip: 'Agradecer algo a alguém, ou agradecer pela ajuda.' },
+            { cat: 'Regência', sentence: 'Esqueci ___ meu caderno em casa.', wrong: 'do', right: 'o', tip: 'Sem pronome "me", não usa "de": esqueci o caderno.' },
+            { cat: 'Regência', sentence: 'Esqueci-me ___ meu caderno.', wrong: 'o', right: 'do', tip: 'Com pronome "me", usa-se "de": esqueci-me do caderno.' },
+            { cat: 'Regência', sentence: 'Lembrei ___ seu aniversário.', wrong: 'do', right: 'o', tip: 'Sem pronome "me", usa-se direto: lembrei o seu aniversário.' },
+            { cat: 'Regência', sentence: 'Lembrei-me ___ seu aniversário.', wrong: 'o', right: 'do', tip: 'Com pronome "me", pede "de": lembrei-me do seu aniversário.' },
+            { cat: 'Regência', sentence: 'Em relação ___ ele, está tudo bem.', wrong: 'à', right: 'a', tip: 'Antes de palavra masculina (ele), não se usa crase.' },
+            { cat: 'Regência', sentence: 'Vou ___ pé para o trabalho.', wrong: 'à', right: 'a', tip: 'Antes de palavra masculina (pé), não há crase.' },
+            { cat: 'Regência', sentence: 'Voltei ___ casa mais cedo.', wrong: 'à', right: 'a', tip: 'Casa sem especificação não leva crase.' },
+            { cat: 'Regência', sentence: 'Refiro-me ___ sua mãe.', wrong: 'a', right: 'à', tip: 'Referir-se A + A mãe = à sua mãe (crase facultativa antes de possessivo).' },
+            { cat: 'Regência', sentence: 'Saiu ___ 8 horas da manhã.', wrong: 'as', right: 'às', tip: 'Antes de horas determinadas, usa-se crase: às 8 horas.' },
+            { cat: 'Regência', sentence: 'O livro foi entregue ___ aluna.', wrong: 'a', right: 'à', tip: 'Entregar a + a aluna = à aluna (com crase).' },
+            { cat: 'Regência', sentence: 'Estou ansioso ___ o resultado.', wrong: 'para', right: 'pelo', tip: 'Ansioso por + o = pelo resultado.' },
+            { cat: 'Regência', sentence: 'Ele é capaz ___ tudo.', wrong: 'por', right: 'de', tip: 'Quem é capaz, é capaz DE algo.' },
+            { cat: 'Regência', sentence: 'Tenho horror ___ baratas.', wrong: 'de', right: 'a', tip: 'Horror pede a preposição A: horror a baratas.' },
+            { cat: 'Regência', sentence: 'Ele é alheio ___ problemas.', wrong: 'dos', right: 'aos', tip: 'Alheio pede a preposição A.' },
+            { cat: 'Regência', sentence: 'Estou atento ___ explicação.', wrong: 'na', right: 'à', tip: 'Atento pede A: atento à explicação.' },
+            { cat: 'Regência', sentence: 'Ele tem aversão ___ frio.', wrong: 'com', right: 'ao', tip: 'Aversão pede A: aversão ao frio.' },
+            { cat: 'Regência', sentence: 'Moro próximo ___ escola.', wrong: 'da', right: 'à', tip: 'Próximo pede A (próximo à escola) ou DE (próximo da escola).' },
+            { cat: 'Regência', sentence: 'Ela é fiel ___ seus princípios.', wrong: 'com', right: 'a', tip: 'Fiel pede A: fiel a seus princípios.' },
+            { cat: 'Regência', sentence: 'Isso é compatível ___ o plano.', wrong: 'ao', right: 'com', tip: 'Compatível pede COM.' },
+            { cat: 'Regência', sentence: 'Sou grato ___ você.', wrong: 'por', right: 'a', tip: 'Grato A alguém por algo.' },
+            { cat: 'Regência', sentence: 'Tenho interesse ___ arte.', wrong: 'por', right: 'em', tip: 'Interesse EM algo.' },
+            { cat: 'Regência', sentence: 'Ele é bacharel ___ Direito.', wrong: 'de', right: 'em', tip: 'Bacharel EM Direito.' },
+            { cat: 'Regência', sentence: 'Mora ___ Rua das Flores.', wrong: 'a', right: 'na', tip: 'Mora NA rua.' },
+            { cat: 'Regência', sentence: 'Ele aspirou ___ ar puro.', wrong: 'ao', right: 'o', tip: 'No sentido de respirar/inalar, aspirar é direto (sem "a").' },
+            { cat: 'Regência', sentence: 'Ela aspira ___ um cargo alto.', wrong: 'o', right: 'a', tip: 'No sentido de desejar, aspirar pede A.' },
+            { cat: 'Regência', sentence: 'O médico assistiu ___ paciente.', wrong: 'ao', right: 'o', tip: 'No sentido de dar assistência/socorrer, assistir é direto.' },
+            { cat: 'Regência', sentence: 'Isso não procede ___ verdade.', wrong: 'da', right: 'com a', tip: 'Proceder significa ter fundamento.' },
+            { cat: 'Regência', sentence: 'Ele perdoou ___ amigo.', wrong: 'o', right: 'ao', tip: 'Perdoar a alguém (pessoa pede preposição A).' },
+            { cat: 'Regência', sentence: 'Ela pagou ___ conta.', wrong: 'à', right: 'a', tip: 'Pagar algo (coisa) não pede preposição.' },
+            { cat: 'Regência', sentence: 'Ela pagou ___ vendedor.', wrong: 'o', right: 'ao', tip: 'Pagar A alguém (pessoa pede preposição A).' },
+            { cat: 'Regência', sentence: 'Fui ___ Brasília no feriado.', wrong: 'à', right: 'a', tip: 'Quem vai a e volta de Brasília: crase não há!' },
+            { cat: 'Regência', sentence: 'Fui ___ Bahia nas férias.', wrong: 'a', right: 'à', tip: 'Quem vai à e volta DA Bahia: crase haverá!' },
+            { cat: 'Regência', sentence: 'O texto está ___ disposição.', wrong: 'a', right: 'à', tip: 'Locução feminina: à disposição.' },
+            { cat: 'Regência', sentence: 'Ele respondeu ___ pergunta.', wrong: 'a', right: 'à', tip: 'Responder A algo: respondeu à pergunta.' },
+            { cat: 'Regência', sentence: 'Ela chamou ___ atenção dele.', wrong: 'a', right: 'a', tip: 'Chamar a atenção (sem crase pois "atenção" é objeto direto).' },
+            { cat: 'Regência', sentence: 'O jogo começa ___ meio-dia.', wrong: 'ao', right: 'ao', tip: 'Meio-dia é masculino: ao meio-dia.' },
+            { cat: 'Regência', sentence: 'Ele saiu ___ pressas.', wrong: 'as', right: 'às', tip: 'Locução adverbial feminina: às pressas.' },
+            { cat: 'Regência', sentence: 'Gosto ___ música clássica.', wrong: 'a', right: 'de', tip: 'Quem gosta, gosta DE algo.' },
+            { cat: 'Regência', sentence: 'Preciso ___ descanso.', wrong: 'um', right: 'de', tip: 'Quem precisa, precisa DE algo.' },
+
+            // ORTOGRAFIA (50)
+            { cat: 'Ortografia', sentence: 'Comprei uma ___ de café.', wrong: 'chícara', right: 'xícara', tip: 'Xícara se escreve com X.' },
+            { cat: 'Ortografia', sentence: 'Minha ___ está muito pesada.', wrong: 'moxila', right: 'mochila', tip: 'Mochila se escreve com CH.' },
+            { cat: 'Ortografia', sentence: 'Ele teve uma ótima ___ para o problema.', wrong: 'solussão', right: 'solução', tip: 'Solução se escreve com Ç.' },
+            { cat: 'Ortografia', sentence: 'Isso é uma grande ___!', wrong: 'esceção', right: 'exceção', tip: 'Exceção: X, C e Ç.' },
+            { cat: 'Ortografia', sentence: 'Ele tem um grande ___ de dirigir.', wrong: 'privilégio', right: 'privilégio', tip: 'Lembre: pri-vi-lé-gio (com I na segunda sílaba, não "previlégio").' },
+            { cat: 'Ortografia', sentence: 'Vamos analisar a ___ do contrato.', wrong: 'cláusula', right: 'cláusula', tip: 'Cláusula se escreve com S e acento no Á.' },
+            { cat: 'Ortografia', sentence: 'Preciso fazer uma ___ no documento.', wrong: 'paralização', right: 'paralisação', tip: 'Paralisar vem de paralisia, então escreve-se com S.' },
+            { cat: 'Ortografia', sentence: 'É preciso ___ as contas do mês.', wrong: 'analizar', right: 'analisar', tip: 'Vem de análise (com S), então o verbo é analisar.' },
+            { cat: 'Ortografia', sentence: 'Ela comprou uma ___ nova.', wrong: 'xícara', right: 'xícara', tip: 'Xícara começa com X.' },
+            { cat: 'Ortografia', sentence: 'O aluno recebeu um ___ de aprovação.', wrong: 'certificado', right: 'certificado', tip: 'Certificado com C.' },
+            { cat: 'Ortografia', sentence: 'O evento foi um ___ sucesso.', wrong: 'exelente', right: 'excelente', tip: 'Excelente tem XC.' },
+            { cat: 'Ortografia', sentence: 'A comida está ___ boa.', wrong: 'excessivamente', right: 'excessivamente', tip: 'Excesso e derivados usam X e SS.' },
+            { cat: 'Ortografia', sentence: 'Não quero ___ ninguém com essa fala.', wrong: 'ofender', right: 'ofender', tip: 'Ofender com E.' },
+            { cat: 'Ortografia', sentence: 'Ele é uma pessoa muito ___ .', wrong: 'generosa', right: 'generosa', tip: 'Generosa com G e S.' },
+            { cat: 'Ortografia', sentence: 'Que ___ lindo você tem!', wrong: 'geito', right: 'jeito', tip: 'Jeito se escreve com J.' },
+            { cat: 'Ortografia', sentence: 'Ele fez uma ótima ___ na prova.', wrong: 'redassão', right: 'redação', tip: 'Redação com Ç.' },
+            { cat: 'Ortografia', sentence: 'Estou com muita ___ de viajar.', wrong: 'vontade', right: 'vontade', tip: 'Vontade com O.' },
+            { cat: 'Ortografia', sentence: 'Você precisa ter mais ___ .', wrong: 'paciencia', right: 'paciência', tip: 'Paciência tem acento circunflexo no Ê.' },
+            { cat: 'Ortografia', sentence: 'A ___ estava muito agitada.', wrong: 'platéia', right: 'plateia', tip: 'Pela nova ortografia, plateia não tem acento.' },
+            { cat: 'Ortografia', sentence: 'Tive uma ótima ___ hoje.', wrong: 'idéia', right: 'ideia', tip: 'Pela nova ortografia, ideia não tem acento.' },
+            { cat: 'Ortografia', sentence: 'A ___ noturna está cheia.', wrong: 'assembléia', right: 'assembleia', tip: 'Ditongos abertos "ei" e "oi" em paroxítonas perderam o acento.' },
+            { cat: 'Ortografia', sentence: 'Ele foi um verdadeiro ___ .', wrong: 'heroi', right: 'herói', tip: 'Oxítona terminada em "oi" mantém o acento: herói.' },
+            { cat: 'Ortografia', sentence: 'O ___ está na gaveta.', wrong: 'acessório', right: 'acessório', tip: 'Acessório com C e SS.' },
+            { cat: 'Ortografia', sentence: 'Houve um ___ de tempo.', wrong: 'atraso', right: 'atraso', tip: 'Atraso se escreve com S.' },
+            { cat: 'Ortografia', sentence: 'Ele quer ___ o seu trabalho.', wrong: 'atrazar', right: 'atrasar', tip: 'Atrasar vem de trás (com S).' },
+            { cat: 'Ortografia', sentence: 'Preciso ___ essa situação.', wrong: 'rezolver', right: 'resolver', tip: 'Resolver com S.' },
+            { cat: 'Ortografia', sentence: 'Ela fez uma ___ muito boa.', wrong: 'pezquisa', right: 'pesquisa', tip: 'Pesquisa com S.' },
+            { cat: 'Ortografia', sentence: 'O céu está bem ___ hoje.', wrong: 'asul', right: 'azul', tip: 'Azul com Z.' },
+            { cat: 'Ortografia', sentence: 'Ele agiu de forma ___ .', wrong: 'corajosa', right: 'corajosa', tip: 'Corajosa com J e S.' },
+            { cat: 'Ortografia', sentence: 'Gosto muito de ___ verde.', wrong: 'beringela', right: 'berinjela', tip: 'Berinjela se escreve com J.' },
+            { cat: 'Ortografia', sentence: 'Ele comprou uma ___ nova.', wrong: 'tigela', right: 'tigela', tip: 'Tigela se escreve com G.' },
+            { cat: 'Ortografia', sentence: 'Vou comer uma ___ no café.', wrong: 'salsicha', right: 'salsicha', tip: 'Salsicha com S e CH.' },
+            { cat: 'Ortografia', sentence: 'O ___ da porta quebrou.', wrong: 'feixo', right: 'fecho', tip: 'Fecho (de fechar) com CH; feixe (de luz) com X.' },
+            { cat: 'Ortografia', sentence: 'Preciso ___ o formulário.', wrong: 'preencher', right: 'preencher', tip: 'Preencher com dois Es e CH.' },
+            { cat: 'Ortografia', sentence: 'Ele é muito ___ nas palavras.', wrong: 'sinséro', right: 'sincero', tip: 'Sincero com C.' },
+            { cat: 'Ortografia', sentence: 'A ___ do carro está ótima.', wrong: 'suspensão', right: 'suspensão', tip: 'Suspensão com S.' },
+            { cat: 'Ortografia', sentence: 'Houve uma ___ de ideias.', wrong: 'discusão', right: 'discussão', tip: 'Discussão com SS.' },
+            { cat: 'Ortografia', sentence: 'Ele pediu ___ para falar.', wrong: 'lisensa', right: 'licença', tip: 'Licença com C e Ç.' },
+            { cat: 'Ortografia', sentence: 'Tenho ___ no que digo.', wrong: 'certeza', right: 'certeza', tip: 'Substantivos abstratos terminam com -eza (Z).' },
+            { cat: 'Ortografia', sentence: 'Que ___ de lugar!', wrong: 'belesa', right: 'beleza', tip: 'Beleza com Z.' },
+            { cat: 'Ortografia', sentence: 'Ele agiu com ___ .', wrong: 'limpesa', right: 'limpeza', tip: 'Limpeza com Z.' },
+            { cat: 'Ortografia', sentence: 'Ela tem muita ___ .', wrong: 'gentilesa', right: 'gentileza', tip: 'Gentileza com Z.' },
+            { cat: 'Ortografia', sentence: 'O ___ está muito alto.', wrong: 'prejuiso', right: 'prejuízo', tip: 'Prejuízo com Z e acento no Í.' },
+            { cat: 'Ortografia', sentence: 'Ele é o ___ da turma.', wrong: 'exelente', right: 'excelente', tip: 'Excelente com XC.' },
+            { cat: 'Ortografia', sentence: 'Vamos ___ o projeto.', wrong: 'consertar', right: 'consertar', tip: 'Consertar (reparar) é com S; concertar (música) com C.' },
+            { cat: 'Ortografia', sentence: 'Fui ao ___ de música clássica.', wrong: 'conserto', right: 'concerto', tip: 'Concerto musical se escreve com C.' },
+            { cat: 'Ortografia', sentence: 'Ele deu um bom ___ para o filho.', wrong: 'concelho', right: 'conselho', tip: 'Conselho (dica) com S; concelho (município) com C.' },
+            { cat: 'Ortografia', sentence: 'Qual é o ___ dessa palavra?', wrong: 'censso', right: 'senso', tip: 'Senso (juízo) com S; censo (pesquisa IBGE) com C.' },
+            { cat: 'Ortografia', sentence: 'Fizemos uma ___ de cinema.', wrong: 'seção', right: 'sessão', tip: 'Sessão = tempo/evento; seção = parte; cessão = ato de ceder.' },
+            { cat: 'Ortografia', sentence: 'A ___ de roupas fica ali.', wrong: 'sessão', right: 'seção', tip: 'Seção significa departamento ou divisão.' },
+
+            // EXPRESSÕES (50)
+            { cat: 'Expressões', sentence: 'Ele está ___ de ir trabalhar hoje.', wrong: 'afim', right: 'a fim', tip: '"A fim" (separado) = com vontade/intuito. "Afim" (junto) = semelhante.' },
+            { cat: 'Expressões', sentence: 'Não sei ___ ele não veio.', wrong: 'por que', right: 'por que', tip: 'Nas perguntas indiretas (equivale a "por qual motivo"), usa-se "por que" separado e sem acento.' },
+            { cat: 'Expressões', sentence: 'Você não foi ___?', wrong: 'porque', right: 'por quê', tip: 'No final de frase antes de pontuação, usa-se "por quê" separado e com acento.' },
+            { cat: 'Expressões', sentence: 'Não fui ___ estava chovendo.', wrong: 'por que', right: 'porque', tip: 'Em respostas e explicações, usa-se "porque" junto e sem acento.' },
+            { cat: 'Expressões', sentence: 'Não entendi o ___ da briga.', wrong: 'porque', right: 'porquê', tip: 'Substantivo (vem depois de "o"), usa-se "porquê" junto e com acento.' },
+            { cat: 'Expressões', sentence: 'Ele não sabe ___ da história.', wrong: 'nada', right: 'nada', tip: 'Expressão correta.' },
+            { cat: 'Expressões', sentence: 'Ela passou ___ durante a aula.', wrong: 'mau', right: 'mal', tip: 'Mal é oposto de bem; mau é oposto de bom.' },
+            { cat: 'Expressões', sentence: 'Ele é um ___ motorista.', wrong: 'mal', right: 'mau', tip: 'Mau = ruim (oposto de bom motorista).' },
+            { cat: 'Expressões', sentence: 'Ele está ___ de saúde.', wrong: 'mau', right: 'mal', tip: 'Oposto de "bem de saúde", portanto "mal".' },
+            { cat: 'Expressões', sentence: 'Vamos sair ___ que parar de chover.', wrong: 'assim', right: 'assim', tip: 'Locução correta: assim que.' },
+            { cat: 'Expressões', sentence: '___ vezes fico pensando nisso.', wrong: 'As', right: 'Às', tip: 'Locução adverbial de tempo feminina leva crase: às vezes.' },
+            { cat: 'Expressões', sentence: 'O ônibus saiu ___ duas horas.', wrong: 'a', right: 'há', tip: 'Tempo passado equivale a "faz": há duas horas.' },
+            { cat: 'Expressões', sentence: 'Daqui ___ duas horas ele chega.', wrong: 'há', right: 'a', tip: 'Tempo futuro usa "a" (sem H).' },
+            { cat: 'Expressões', sentence: '___ muito tempo não o vejo.', wrong: 'A', right: 'Há', tip: 'Tempo passado usa "Há" (do verbo haver).' },
+            { cat: 'Expressões', sentence: 'Estava ___ de perder a hora.', wrong: 'a ponto', right: 'a ponto', tip: 'A expressão correta é "a ponto de".' },
+            { cat: 'Expressões', sentence: 'Ele pagou o almoço ___ vista.', wrong: 'a', right: 'à', tip: 'Pagamento na hora leva crase: à vista.' },
+            { cat: 'Expressões', sentence: 'Comprou o celular ___ prazo.', wrong: 'à', right: 'a', tip: 'Prazo é palavra masculina: a prazo (sem crase).' },
+            { cat: 'Expressões', sentence: 'Estou ___ espera de uma resposta.', wrong: 'a', right: 'à', tip: 'Locução feminina: à espera de.' },
+            { cat: 'Expressões', sentence: 'Ela saiu ___ procura de emprego.', wrong: 'a', right: 'à', tip: 'Locução feminina: à procura de.' },
+            { cat: 'Expressões', sentence: '___ princípio, não concordei.', wrong: 'Em', right: 'A', tip: 'No começo/inicialmente = "a princípio".' },
+            { cat: 'Expressões', sentence: '___ meu ver, está tudo certo.', wrong: 'No', right: 'Ao', tip: 'O correto é "ao meu ver" (ou "a meu ver").' },
+            { cat: 'Expressões', sentence: 'Ela estava ___ par de tudo.', wrong: 'ao', right: 'a', tip: 'Estar ciente é "a par de".' },
+            { cat: 'Expressões', sentence: 'O dólar está ___ do euro.', wrong: 'a par', right: 'ao par', tip: 'No sentido de equivalência financeira, usa-se "ao par".' },
+            { cat: 'Expressões', sentence: 'Vamos deixar isso ___ parte.', wrong: 'à', right: 'à', tip: 'Locução feminina: à parte.' },
+            { cat: 'Expressões', sentence: 'Ele entrou ___ toa na loja.', wrong: 'à', right: 'à', tip: 'Na norma culta, "à toa" mantém crase.' },
+            { cat: 'Expressões', sentence: 'Eles conversaram face ___ face.', wrong: 'à', right: 'a', tip: 'Entre palavras repetidas não se usa crase.' },
+            { cat: 'Expressões', sentence: 'Estão trabalhando dia ___ dia.', wrong: 'à', right: 'a', tip: 'Palavras repetidas não levam crase.' },
+            { cat: 'Expressões', sentence: 'O evento foi ___ nível nacional.', wrong: 'a', right: 'em', tip: 'Use "em nível nacional" (ou "no nível").' },
+            { cat: 'Expressões', sentence: 'Ele foi ___ encontro das ideias dela.', wrong: 'de', right: 'ao', tip: '"Ao encontro de" = a favor. "De encontro a" = contra.' },
+            { cat: 'Expressões', sentence: 'O carro bateu ___ encontro ao poste.', wrong: 'ao', right: 'de', tip: 'Quando há choque/oposição, usa-se "de encontro a".' },
+            { cat: 'Expressões', sentence: 'Com certeza ___ vou.', wrong: 'eu', right: 'eu', tip: 'Expressão correta.' },
+            { cat: 'Expressões', sentence: '___ mais tarde, pessoal!', wrong: 'Ate', right: 'Até', tip: 'Até leva acento agudo no É.' },
+            { cat: 'Expressões', sentence: 'Não quero ___ saber disso.', wrong: 'nem', right: 'nem', tip: 'Expressão correta.' },
+            { cat: 'Expressões', sentence: 'Ela é ___ de tudo uma amiga.', wrong: 'acima', right: 'acima', tip: 'Acima se escreve junto.' },
+            { cat: 'Expressões', sentence: 'O nível está ___ do esperado.', wrong: 'a baixo', right: 'abaixo', tip: 'Abaixo (junto) indica posição inferior ou menor.' },
+            { cat: 'Expressões', sentence: 'Ele mora ali ___.', wrong: 'aonde', right: 'onde', tip: 'Onde = lugar fixo. Aonde = movimento/destino.' },
+            { cat: 'Expressões', sentence: '___ você vai com tanta pressa?', wrong: 'Onde', right: 'Aonde', tip: 'Com verbo de movimento (ir), usa-se "Aonde".' },
+            { cat: 'Expressões', sentence: 'Isso é ___ você escolher.', wrong: 'para mim', right: 'para eu', tip: 'Antes de verbo no infinitivo (escolher), usa-se "para eu".' },
+            { cat: 'Expressões', sentence: 'Esse presente é ___ .', wrong: 'para eu', right: 'para mim', tip: 'No final de frase, sem verbo depois, usa-se "para mim".' },
+            { cat: 'Expressões', sentence: 'Entre ___ e você não há segredo.', wrong: 'eu', right: 'mim', tip: 'Depois de preposição (entre), usa-se "mim": entre mim e você.' },
+            { cat: 'Expressões', sentence: 'Ela tem ___ paciência que ele.', wrong: 'menos', right: 'menos', tip: '"Menas" nunca existe! Sempre "menos".' },
+            { cat: 'Expressões', sentence: 'Muito obrigado! — disse ___ .', wrong: 'ele', right: 'ela', tip: 'Se for mulher falando, o certo é "obrigada".' },
+            { cat: 'Expressões', sentence: 'Os documentos seguem ___ ao e-mail.', wrong: 'em anexo', right: 'anexos', tip: '"Anexo" concorda com o substantivo: documentos anexos.' },
+            { cat: 'Expressões', sentence: 'Ela mesma disse: muito ___!', wrong: 'obrigado', right: 'obrigada', tip: 'Quem diz obrigado concorda com o próprio gênero.' },
+            { cat: 'Expressões', sentence: '___ vez em quando vou lá.', wrong: 'De', right: 'De', tip: 'Expressão correta: de vez em quando.' },
+            { cat: 'Expressões', sentence: 'Ele está ___ muito cansado.', wrong: 'meio', right: 'meio', tip: 'Meio (um pouco) é invariável: ela está meio cansada.' },
+            { cat: 'Expressões', sentence: 'Ela está ___ chateada hoje.', wrong: 'meia', right: 'meio', tip: 'No sentido de "um pouco", nunca use "meia".' },
+            { cat: 'Expressões', sentence: 'Eu comi ___ maçã.', wrong: 'meio', right: 'meia', tip: 'No sentido de metade (1/2), concorda com o gênero: meia maçã.' },
+            { cat: 'Expressões', sentence: 'É ___ entrada para estudantes.', wrong: 'meio', right: 'meia', tip: 'Concorda com "entrada" (feminino): meia entrada.' },
+            { cat: 'Expressões', sentence: 'Vamos deixar ___ claras as regras.', wrong: 'bem', right: 'bem', tip: 'Expressão correta.' }
+        ];
+
+        // Estado
+        let deck = [];
+        let currentIndex = 0;
+        let currentQuestion = null;
+        let answered = false;
+        let timeLeft = 300; // 5 minutos
+        let timerInterval = null;
+        let isPaused = false;
+
+        let sessionCorrect = 0;
+        let sessionWrong = 0;
+
+        let stats = JSON.parse(localStorage.getItem('falaCertoStats')) || {
+            total: 0,
+            correct: 0,
+            streak: 0
+        };
+
+        // Elementos DOM
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const timeoutScreen = document.getElementById('timeout-screen');
+        const btnStartApp = document.getElementById('btn-start-app');
+        const btnExit = document.getElementById('btn-exit');
+        const btnToggleTimer = document.getElementById('btn-toggle-timer');
+        const timerDisplay = document.getElementById('timer-display');
+        const progressBar = document.getElementById('progress-bar');
+        const questionCategory = document.getElementById('question-category');
+        const questionCounter = document.getElementById('question-counter');
+        const questionSentence = document.getElementById('question-sentence');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackTip = document.getElementById('feedback-tip');
+        const btnNext = document.getElementById('btn-next');
+        const btnContinueTraining = document.getElementById('btn-continue-training');
+        const btnTimeoutExit = document.getElementById('btn-timeout-exit');
+
+        // Elementos do Modal de Reportar
+        const btnReport = document.getElementById('btn-report');
+        const reportModal = document.getElementById('report-modal');
+        const btnCloseReport = document.getElementById('btn-close-report');
+        const btnOkReport = document.getElementById('btn-ok-report');
+        const reportRight = document.getElementById('report-right');
+        const reportWrong = document.getElementById('report-wrong');
+        const reportExplanation = document.getElementById('report-explanation');
+
+        function saveStats() {
+            localStorage.setItem('falaCertoStats', JSON.stringify(stats));
+            document.getElementById('stat-total').textContent = stats.total;
+            document.getElementById('stat-correct').textContent = stats.correct;
+            document.getElementById('stat-streak').textContent = stats.streak;
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function getMascotSVG(mood = 'idle', size = 80) {
+            const colors = {
+                idle: '#eaff00',
+                thinking: '#eaff00',
+                happy: '#22c55e',
+                sad: '#ef4444'
+            };
+            const c = colors[mood] || '#eaff00';
+            let eyes = '';
+            let mouth = '';
+
+            if (mood === 'idle') {
+                eyes = `<rect x="26" y="34" width="12" height="12" rx="4" fill="${c}"/><rect x="52" y="34" width="12" height="12" rx="4" fill="${c}"/>`;
+                mouth = `<path d="M35 55 Q45 63 55 55" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+            } else if (mood === 'thinking') {
+                eyes = `<rect x="26" y="36" width="12" height="6" rx="3" fill="${c}"/><rect x="52" y="33" width="12" height="12" rx="4" fill="${c}"/>`;
+                mouth = `<line x1="36" y1="57" x2="54" y2="57" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+            } else if (mood === 'happy') {
+                eyes = `<path d="M25 42 Q32 31 39 42" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M51 42 Q58 31 65 42" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+                mouth = `<path d="M32 52 Q45 66 58 52" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+            } else {
+                eyes = `<path d="M26 34 L38 46 M38 34 L26 46" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M52 34 L64 46 M64 34 L52 46" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+                mouth = `<path d="M35 60 Q45 52 55 60" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+            }
+
+            return `
+            <svg width="${size}" height="${size}" viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg">
+                <line x1="45" y1="6" x2="45" y2="18" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="45" cy="6" r="4" fill="${c}"/>
+                <rect x="10" y="18" width="70" height="58" rx="18" fill="#18181b" stroke="${c}" stroke-width="3.5"/>
+                <rect x="17" y="25" width="56" height="44" rx="12" fill="#09090b"/>
+                <rect x="2" y="37" width="8" height="20" rx="4" fill="${c}"/>
+                <rect x="80" y="37" width="8" height="20" rx="4" fill="${c}"/>
+                ${eyes}
+                ${mouth}
+            </svg>`;
+        }
+
+        function getCategoryEmoji(cat) {
+            const map = { 'Verbos': '⚡', 'Regência': '🎯', 'Ortografia': '✍️', 'Expressões': '💬' };
+            return map[cat] || '📘';
+        }
+
+        function shuffleDeck() {
+            deck = allWords.filter(q => q.wrong !== q.right);
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            currentIndex = 0;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            isPaused = false;
+            btnToggleTimer.textContent = 'Pausar';
+            timerDisplay.textContent = formatTime(timeLeft);
+            timerInterval = setInterval(() => {
+                if (isPaused) return;
+                timeLeft--;
+                timerDisplay.textContent = formatTime(timeLeft);
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    showTimeoutScreen();
+                }
+            }, 1000);
+        }
+
+        function toggleTimer() {
+            isPaused = !isPaused;
+            btnToggleTimer.textContent = isPaused ? 'Continuar' : 'Pausar';
+        }
+
+        function showTimeoutScreen() {
+            quizScreen.classList.add('hidden');
+            timeoutScreen.classList.remove('hidden');
+            timeoutScreen.classList.add('flex');
+            document.getElementById('timeout-mascot').innerHTML = getMascotSVG('happy', 100);
+            document.getElementById('session-correct').textContent = sessionCorrect;
+            document.getElementById('session-wrong').textContent = sessionWrong;
+        }
+
+        function loadQuestion() {
+            if (currentIndex >= deck.length) {
+                shuffleDeck();
+            }
+            currentQuestion = deck[currentIndex];
+            answered = false;
+
+            const catEmoji = getCategoryEmoji(currentQuestion.cat);
+            questionCategory.textContent = `${catEmoji} ${currentQuestion.cat}`;
+            questionCounter.textContent = `${currentIndex + 1} / ${deck.length}`;
+            progressBar.style.width = `${((currentIndex + 1) / deck.length) * 100}%`;
+            questionSentence.textContent = currentQuestion.sentence;
+            document.getElementById('quiz-mascot').innerHTML = getMascotSVG('thinking', 68);
+
+            feedbackBox.classList.add('hidden');
+            btnNext.classList.add('hidden');
+
+            const options = [
+                { text: currentQuestion.right, isRight: true },
+                { text: currentQuestion.wrong, isRight: false }
+            ].sort(() => Math.random() - 0.5);
+
+            optionsContainer.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left bg-zinc-950 border-2 border-zinc-800 hover:border-yellow-400 text-white font-bold text-lg px-5 py-4 rounded-2xl transition active:scale-[0.98]';
+                btn.textContent = opt.text;
+                btn.onclick = () => selectAnswer(btn, opt.isRight);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(clickedBtn, isRight) {
+            if (answered) return;
+            answered = true;
+            stats.total++;
+
+            const allBtns = optionsContainer.querySelectorAll('button');
+            allBtns.forEach(b => {
+                b.disabled = true;
+                if (b.textContent === currentQuestion.right) {
+                    b.className = 'w-full text-left bg-green-950/60 border-2 border-green-500 text-green-300 font-bold text-lg px-5 py-4 rounded-2xl shadow-green';
+                }
+            });
+
+            feedbackBox.classList.remove('hidden', 'border-green-500', 'bg-green-950/30', 'border-red-500', 'bg-red-950/30');
+
+            if (isRight) {
+                stats.correct++;
+                stats.streak++;
+                sessionCorrect++;
+                document.getElementById('quiz-mascot').innerHTML = getMascotSVG('happy', 68);
+                feedbackBox.classList.add('border-green-500', 'bg-green-950/30');
+                feedbackTitle.textContent = 'Boa! Acertou! 🎉';
+                feedbackTitle.className = 'font-black text-lg text-green-400';
+            } else {
+                stats.streak = 0;
+                sessionWrong++;
+                clickedBtn.className = 'w-full text-left bg-red-950/60 border-2 border-red-500 text-red-300 font-bold text-lg px-5 py-4 rounded-2xl shadow-red';
+                document.getElementById('quiz-mascot').innerHTML = getMascotSVG('sad', 68);
+                feedbackBox.classList.add('border-red-500', 'bg-red-950/30');
+                feedbackTitle.textContent = 'Quase! Fica ligado 👀';
+                feedbackTitle.className = 'font-black text-lg text-red-400';
+            }
+
+            feedbackTip.textContent = currentQuestion.tip;
+            saveStats();
+            btnNext.classList.remove('hidden');
+        }
+
+        // Eventos do Modal de Reportar
+        btnReport.addEventListener('click', () => {
+            if (!currentQuestion) return;
+            reportRight.textContent = currentQuestion.right;
+            reportWrong.textContent = currentQuestion.wrong;
+            reportExplanation.textContent = currentQuestion.tip;
+            reportModal.classList.remove('hidden');
+        });
+        btnCloseReport.addEventListener('click', () => reportModal.classList.add('hidden'));
+        btnOkReport.addEventListener('click', () => reportModal.classList.add('hidden'));
+        reportModal.addEventListener('click', (e) => {
+            if (e.target === reportModal) reportModal.classList.add('hidden');
+        });
+
+        // Navegação
+        btnStartApp.addEventListener('click', () => {
+            sessionCorrect = 0;
+            sessionWrong = 0;
+            timeLeft = 300;
+            shuffleDeck();
+            startScreen.classList.add('hidden');
+            timeoutScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.add('flex');
+            loadQuestion();
+            startTimer();
+        });
+
+        btnNext.addEventListener('click', () => {
+            currentIndex++;
+            loadQuestion();
+        });
+
+        btnToggleTimer.addEventListener('click', toggleTimer);
+
+        btnExit.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            timeLeft = 300;
+            quizScreen.classList.add('hidden');
+            quizScreen.classList.remove('flex');
+            startScreen.classList.remove('hidden');
+            saveStats();
+        });
+
+        btnContinueTraining.addEventListener('click', () => {
+            timeLeft = 300;
+            timeoutScreen.classList.add('hidden');
+            timeoutScreen.classList.remove('flex');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.add('flex');
+            currentIndex++;
+            loadQuestion();
+            startTimer();
+        });
+
+        btnTimeoutExit.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            timeLeft = 300;
+            timeoutScreen.classList.add('hidden');
+            timeoutScreen.classList.remove('flex');
+            startScreen.classList.remove('hidden');
+            saveStats();
+        });
+
+        // Inicialização
+        document.getElementById('start-mascot').innerHTML = getMascotSVG('idle', 120);
+        saveStats();
+    </script>
+</body>
+</html>
